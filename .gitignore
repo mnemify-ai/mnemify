@@ -50,6 +50,9 @@ temp_output/
 server.pid
 server.port
 /backend/logs/
+# pages an agent handed over through `mnemify mcp` add_documents (paths.inbox_dir();
+# legacy backend/ home layout) — the user's own Notion / Confluence content
+/backend/inbox/
 # stray writes if an old build path ever resurfaces (the compiler writes to .mnemify/ now)
 /frontend/terrain.json
 /frontend/mocknotes.json

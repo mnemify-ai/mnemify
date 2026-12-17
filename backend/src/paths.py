@@ -121,6 +121,14 @@ def logs_dir() -> Path:
     return home() / "logs"
 
 
+def inbox_dir() -> Path:
+    """Documents an AI agent handed over through the MCP server
+    (``src/mcp_server.py``): one Markdown file each, in a sub-folder per
+    origin (``notion/``, ``confluence/`` …). Linked as a ``localfiles`` root,
+    so the ordinary harvest picks them up."""
+    return home() / "inbox"
+
+
 def server_pid_file() -> Path:
     return home() / "server.pid"
 
