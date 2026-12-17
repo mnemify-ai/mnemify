@@ -196,10 +196,16 @@ def inbox_origin(file_url: str | None) -> dict[str, str]:
     else. Lets search results cite the original page, not the inbox copy."""
     if not file_url or not file_url.startswith("file:"):
         return {}
-    from urllib.parse import unquote, urlparse
+    from urllib.parse import urlparse
 
     try:
-        path = Path(unquote(urlparse(file_url).path)).resolve()
+        parsed = urlparse(file_url)
+        raw_path = (
+            f"//{parsed.netloc}{parsed.path}"
+            if parsed.netloc and parsed.netloc.lower() != "localhost"
+            else parsed.path
+        )
+        path = Path(urllib.request.url2pathname(raw_path)).resolve()
         path.relative_to(paths.inbox_dir().resolve())
         head = path.read_text(encoding="utf-8")[:2000].splitlines()
     except (OSError, ValueError):

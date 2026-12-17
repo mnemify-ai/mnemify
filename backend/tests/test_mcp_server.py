@@ -20,6 +20,7 @@ from src import agent_setup, mcp_server, paths
 def home(tmp_path, monkeypatch):
     monkeypatch.setenv(paths.HOME_ENV, str(tmp_path / "mhome"))
     monkeypatch.setenv("HOME", str(tmp_path / "user"))
+    monkeypatch.setenv("USERPROFILE", str(tmp_path / "user"))
     monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
     monkeypatch.delenv("APPDATA", raising=False)
     (tmp_path / "user").mkdir()
@@ -45,6 +46,25 @@ def test_inbox_document_roundtrip(home):
     assert mcp_server.inbox_origin(path.as_uri()) == {
         "source": "notion",
         "source_url": "https://www.notion.so/q3-abc",
+    }
+
+
+def test_inbox_origin_handles_percent_encoded_and_platform_file_uris(tmp_path, monkeypatch):
+    # Spaces in the home path produce percent-encoded file:/// URIs (and
+    # drive-letter URIs like file:///C:/... on Windows).
+    spaced_home = tmp_path / "my mnemify home"
+    monkeypatch.setenv(paths.HOME_ENV, str(spaced_home))
+    path = mcp_server.write_inbox_document({
+        "title": "Design Spec",
+        "content": "Details.",
+        "source": "confluence",
+        "url": "https://team.atlassian.net/wiki/spaces/ENG/pages/42",
+    })
+    uri = path.as_uri()
+    assert "%20" in uri
+    assert mcp_server.inbox_origin(uri) == {
+        "source": "confluence",
+        "source_url": "https://team.atlassian.net/wiki/spaces/ENG/pages/42",
     }
 
 
