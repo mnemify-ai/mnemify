@@ -216,7 +216,16 @@ if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
 # --------------------------------------------------------------- 4. backend
 Write-Step 'installing the backend (uv sync)'
 Write-Host 'Creating backend\.venv and installing dependencies. First run takes a minute or two.'
-Invoke-Step 'uv' @('sync') (Join-Path $Repo 'backend') `
+$syncArgs = @('sync')
+if (($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') -or ($env:PROCESSOR_ARCHITEW6432 -eq 'ARM64')) {
+    # Several locked native dependencies (leidenalg, brotli, tiktoken,
+    # cryptography, py-rust-stemmers, claude-agent-sdk) lack win_arm64 wheels
+    # and would otherwise require Visual C++ Build Tools + Rust to build from
+    # source. All ship win_amd64 wheels and run via Windows ARM64 x64 emulation.
+    Write-Host 'Windows ARM64 detected - using x86_64 Python 3.12 for prebuilt wheels.'
+    $syncArgs += @('--python', 'cpython-3.12-windows-x86_64-none')
+}
+Invoke-Step 'uv' $syncArgs (Join-Path $Repo 'backend') `
     'Check the uv output above. A failed download is usually a network or proxy problem - re-run setup.bat.'
 Write-Host ("Backend ready: " + (Join-Path $Repo 'backend\.venv'))
 
