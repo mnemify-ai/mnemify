@@ -52,6 +52,9 @@ dependencies = [
     # GitHub-specific library required.
     "python-frontmatter>=1.3.0",
     "pypdf>=5.0",
+    # `mnemify mcp` — the stdio MCP server agents (Claude Code, Codex, Cursor)
+    # use to build and query the map (src/mcp_server.py). v2 API (MCPServer).
+    "mcp>=2.1",
 ]
 
 [project.optional-dependencies]

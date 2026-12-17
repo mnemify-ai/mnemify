@@ -30,6 +30,20 @@
 git clone https://github.com/mnemify-ai/mnemify && cd mnemify && sh setup.sh
 ```
 
+**Or give it to your AI agent.** Mnemify ships an MCP server, so Claude Code, Codex or Cursor can build the map for you and then answer from it:
+
+```sh
+cd backend && uv run mnemify connect-agent     # after setup; registers the MCP server
+```
+
+Restart the agent and ask:
+
+```
+> map my Obsidian vault, what you remember about me, and the Confluence pages I edited this month
+```
+
+The agent links your vault and folders directly, hands over the pages it can read through the connectors it already has (Notion, Confluence, Drive — no extra tokens), builds the map and opens it. Afterwards it can search the map and cite your notes. With no API key it compiles on your Claude subscription. In Claude Code you can install the skill that does all of this, setup included: `/plugin install mnemify --marketplace mnemify-ai/mnemify`.
+
 ## Why we built it
 
 Most of the people are using multiple notetaking apps, we have been using Obisidan, Notion, Google notetaking app, notepad, Confluence and so on all for different reasons. We decided to create a platform for us to put all the notes together in one space. 

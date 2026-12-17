@@ -340,6 +340,48 @@ def _node_label(ctx: AgentContext, node_id: str) -> str:
 # ── tool handlers ────────────────────────────────────────────────────
 
 
+def retrieve_bundle(
+    query: str,
+    embedding: list[float],
+    graph,
+    *,
+    db_path: Path,
+    excluded_note_ids: set[str] | frozenset[str] = frozenset(),
+) -> tuple[ask_retrieval.Retrieval, ask_expansion.ExpansionResult]:
+    """The stateless retrieval core behind ``retrieve_context``: chunk search
+    → hybrid seed + graph walk + rerank → bundle → raw-chunk expansion.
+
+    No SDK, no event queue, no citation registry — so the `mnemify mcp`
+    server's ``search_memory`` runs exactly this, with the outside agent
+    (Claude Code, Codex …) as the loop. Blocking; call it in a thread from
+    async code. Bundle items come back with ``raw_excerpts`` /
+    ``source_refs`` filled in place.
+    """
+    chunk_matches = ask_chunks.search(embedding, db_path=db_path)
+    if excluded_note_ids:
+        chunk_matches = [h for h in chunk_matches if h.note_node_id not in excluded_note_ids]
+    chunk_hits: dict[str, float] = {}
+    chunk_ids_by_note: dict[str, list[str]] = {}
+    for hit in chunk_matches:
+        chunk_hits[hit.note_node_id] = max(chunk_hits.get(hit.note_node_id, 0.0), hit.score)
+        chunk_ids_by_note.setdefault(hit.note_node_id, []).append(hit.chunk_id)
+
+    retrieval = ask_retrieval.retrieve(
+        query, embedding, graph, understanding=None, chunk_hits=chunk_hits
+    )
+
+    # Matched chunks lead each note's expansion list (same reorder as the
+    # legacy route) so the budget lands on text that matched.
+    for item in retrieval.items:
+        matched = chunk_ids_by_note.get(item.node_id)
+        if matched and item.node_type == "note":
+            rest = [c for c in item.source_chunk_ids if c not in matched]
+            item.source_chunk_ids = matched + rest
+
+    expansion = ask_expansion.expand_bundle(retrieval.items, db_path=db_path)
+    return retrieval, expansion
+
+
 def build_tool_handlers(ctx: AgentContext) -> dict[str, Any]:
     """Plain async handlers keyed by tool name (testable without the SDK).
 
@@ -427,29 +469,13 @@ def build_tool_handlers(ctx: AgentContext) -> dict[str, Any]:
                     "unavailable — try explore_node with names from terrain_overview."
                 )
 
-            chunk_matches = await asyncio.to_thread(
-                ask_chunks.search, embedding, db_path=ctx.db_path
-            )
-            if ctx.excluded_note_ids:
-                chunk_matches = [
-                    h for h in chunk_matches
-                    if h.note_node_id not in ctx.excluded_note_ids
-                ]
-            chunk_hits: dict[str, float] = {}
-            chunk_ids_by_note: dict[str, list[str]] = {}
-            for hit in chunk_matches:
-                chunk_hits[hit.note_node_id] = max(
-                    chunk_hits.get(hit.note_node_id, 0.0), hit.score
-                )
-                chunk_ids_by_note.setdefault(hit.note_node_id, []).append(hit.chunk_id)
-
-            retrieval = await asyncio.to_thread(
-                ask_retrieval.retrieve,
+            retrieval, expansion = await asyncio.to_thread(
+                retrieve_bundle,
                 query,
                 embedding,
                 ctx.graph,
-                understanding=None,
-                chunk_hits=chunk_hits,
+                db_path=ctx.db_path,
+                excluded_note_ids=ctx.excluded_note_ids,
             )
             items = retrieval.items
 
@@ -464,17 +490,6 @@ def build_tool_handlers(ctx: AgentContext) -> dict[str, Any]:
                     "navigate via terrain_overview + explore_node."
                 )
 
-            # Matched chunks lead each note's expansion list (same reorder as
-            # the legacy route) so the budget lands on text that matched.
-            for item in items:
-                matched = chunk_ids_by_note.get(item.node_id)
-                if matched and item.node_type == "note":
-                    rest = [c for c in item.source_chunk_ids if c not in matched]
-                    item.source_chunk_ids = matched + rest
-
-            expansion = await asyncio.to_thread(
-                ask_expansion.expand_bundle, items, db_path=ctx.db_path
-            )
             for item in items:
                 ctx.registry.register(item)
             ctx.emit_citations()

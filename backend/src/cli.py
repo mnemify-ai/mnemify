@@ -900,6 +900,28 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Dev: reload the FastAPI app on code changes (requires uvicorn[standard]).",
     )
 
+    # mcp — stdio MCP server for AI agents (src/mcp_server.py)
+    subparsers.add_parser(
+        "mcp",
+        help="Run the MCP server an AI agent uses to build and query the map (stdio).",
+    )
+
+    # connect-agent — register that MCP server with the agents on this machine
+    agent_p = subparsers.add_parser(
+        "connect-agent",
+        help="Register Mnemify's MCP server with Claude Code, Codex and/or Cursor.",
+    )
+    agent_p.add_argument(
+        "--agent",
+        choices=["all", "claude", "codex", "cursor"],
+        default="all",
+        help="Which agent to register with (default: every one found on this computer).",
+    )
+    agent_p.add_argument(
+        "--dry-run", action="store_true", dest="dry_run",
+        help="Show what would be changed without changing it.",
+    )
+
     # stop — ask a running server to quit (no signals; works on Windows)
     subparsers.add_parser(
         "stop",
@@ -1694,6 +1716,17 @@ def main() -> None:
         # Sync command — uvicorn owns its own event loop.
         _cmd_up(args)
         return
+    if args.command == "mcp":
+        # Sync command — the MCP SDK owns its event loop. stdout is the
+        # transport, so nothing above may have printed to it.
+        from src import mcp_server
+
+        mcp_server.build_server().run()
+        return
+    if args.command == "connect-agent":
+        from src import agent_setup
+
+        sys.exit(agent_setup.connect(args.agent, dry_run=args.dry_run))
     if args.command == "stop":
         # Sync command — one HTTP POST to the running server.
         _cmd_stop(args)

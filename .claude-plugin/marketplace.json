@@ -1,0 +1,11 @@
+{
+  "name": "mnemify",
+  "owner": { "name": "Mnemify" },
+  "plugins": [
+    {
+      "name": "mnemify",
+      "source": "./",
+      "description": "Turn your Obsidian vault, note folders and Claude Code memory into a 3D knowledge terrain you can fly through."
+    }
+  ]
+}

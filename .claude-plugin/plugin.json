@@ -1,0 +1,8 @@
+{
+  "name": "mnemify",
+  "description": "Turn your Obsidian vault, note folders and Claude Code memory into a 3D knowledge terrain you can fly through, built and opened from one skill.",
+  "version": "1.3.0",
+  "homepage": "https://mnemify.ai",
+  "repository": "https://github.com/mnemify-ai/mnemify",
+  "license": "MIT"
+}
