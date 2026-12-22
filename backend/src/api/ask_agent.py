@@ -156,6 +156,7 @@ class CitationRegistry:
                     "layer": item.layer,
                     "label": item.label,
                     "edge_provenance": item.edge_provenance,
+                    "retrieved_from": item.retrieved_from,
                     "source_note_ids": item.source_note_ids,
                     "source_chunk_ids": item.source_chunk_ids,
                     "score": item.score,

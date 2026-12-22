@@ -114,7 +114,7 @@ export function SampleChatPanel({ records, manifest, chat, open, onOpenChange, o
             <p className="font-sans text-[12.5px] leading-relaxed text-muted">
               <span className="text-ink">This is Stencil</span>, a fictional fintech, as its CTO Maya Chen would see it:{" "}
               {manifest.counts.documents ?? manifest.counts.notes} documents from Notion, Confluence, Obsidian and local notes,
-              as of {formatAsOf(manifest.exportedAt)}. Ask a question and watch the map light up where Mnemify looked.
+              as of {formatAsOf(manifest.exportedAt)}. Pick a recorded question. When the answer finishes, select “Follow sources” on the map to explore the evidence.
             </p>
             <QuestionList records={records} disabled={isStreaming} onPick={pick} />
           </>

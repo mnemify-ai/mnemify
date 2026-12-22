@@ -159,9 +159,14 @@ cmd=${1:-}
 
 case "$cmd" in
     install)
-        do_install "$@"
-        printf '\n'
-        do_connect
+        _root_installer=$(CDPATH='' cd -- "$SKILL_SCRIPTS/../../.." 2>/dev/null && pwd -P || true)
+        if [ -n "$_root_installer" ] && [ -f "$_root_installer/install.sh" ]; then
+            MNEMIFY_APP_DIR="$APP" sh "$_root_installer/install.sh" --no-launch "$@"
+        else
+            do_install "$@"
+            printf '\n'
+            do_connect
+        fi
         ;;
     connect)
         do_connect "$@"

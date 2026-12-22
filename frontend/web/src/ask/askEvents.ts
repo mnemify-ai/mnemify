@@ -77,7 +77,10 @@ export function applyAskEventToMap(ev: AskEvent, query: string, allCitations: Ci
     useMapPulseStore.getState().pulseRegions(ev.step.node_ids);
   } else if (ev.kind === "citations_used") {
     // Same token, so the camera stays where the first framing put it.
-    useMapHighlightStore.getState().narrow(highlightFromCitations(usedCitations(allCitations, ev.used)));
+    const sources = usedCitations(allCitations, ev.used);
+    useMapHighlightStore.getState().narrow({
+      ...highlightFromCitations(sources), sources, fallback: ev.fallback || !ev.used.length,
+    });
   }
 }
 

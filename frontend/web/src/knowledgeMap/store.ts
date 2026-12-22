@@ -34,7 +34,9 @@ export type PanelView = { tab: string; scrollTop: number };
 /** The last Ask answer's sources, resolved against THIS bake (see
  *  util/askHighlight.ts). Tag ids light their spires; region indices (any
  *  level) keep their terrain in colour; everything else dims. */
+export type HighlightLocation = { tagIds: Set<string>; regionIdxs: Set<number> };
 export type ResolvedHighlight = {
+  path?: { from?: HighlightLocation; to: HighlightLocation };
   tagIds: Set<string>;
   regionIdxs: Set<number>;
   /** Question text for the on-canvas pill. */

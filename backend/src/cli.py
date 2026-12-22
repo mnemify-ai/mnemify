@@ -909,11 +909,11 @@ def _build_parser() -> argparse.ArgumentParser:
     # connect-agent — register that MCP server with the agents on this machine
     agent_p = subparsers.add_parser(
         "connect-agent",
-        help="Register Mnemify's MCP server with Claude Code, Codex and/or Cursor.",
+        help="Register Mnemify's MCP server with Claude Code, Codex, Cursor and/or Antigravity.",
     )
     agent_p.add_argument(
         "--agent",
-        choices=["all", "claude", "codex", "cursor"],
+        choices=["all", "claude", "codex", "cursor", "antigravity"],
         default="all",
         help="Which agent to register with (default: every one found on this computer).",
     )

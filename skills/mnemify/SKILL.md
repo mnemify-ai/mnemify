@@ -23,13 +23,16 @@ sh "$SKILL/scripts/mnemify.sh" install
 ```
 
 This downloads the latest release, installs it, and registers the MCP server
-with Claude Code, Codex and Cursor where they exist. It takes a minute or two;
-run it in the background and say so. Then tell the user to **restart the
-agent** — the tools appear after a restart — and to ask again. Do not try to
-drive the app another way in the meantime.
+with Claude Code, Codex, Cursor and Antigravity where they exist. It takes a
+minute or two; run it in the background and say so. Then tell the user to
+**restart the agent** — the tools appear after a restart — and to ask again.
+Do not try to drive the app another way in the meantime.
 
-On Windows, point the user at the README (`setup.bat`, then
-`mnemify connect-agent` from the `backend` folder) and stop.
+On Windows, tell the user to run the PowerShell one-liner and restart the agent:
+
+```powershell
+irm https://raw.githubusercontent.com/mnemify-ai/mnemify/main/install.ps1 | iex
+```
 
 ## Build the map
 

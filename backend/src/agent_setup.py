@@ -6,6 +6,7 @@ One command so the user never edits an agent config by hand:
 * **Codex** — ``codex mcp add`` when the CLI is on PATH; otherwise a
   ``[mcp_servers.mnemify]`` table appended to ``~/.codex/config.toml``.
 * **Cursor** — an ``mcpServers.mnemify`` entry in ``~/.cursor/mcp.json``.
+* **Antigravity** — an ``mcpServers.mnemify`` entry in ``~/.gemini/config/mcp_config.json``.
 
 Files edited directly are backed up first (``<name>.mnemify-bak``) and left
 alone when the entry is already there and identical. The registered command is
@@ -129,11 +130,8 @@ def connect_codex(dry_run: bool) -> bool | None:
     return True
 
 
-def connect_cursor(dry_run: bool) -> bool | None:
-    root = Path.home() / ".cursor"
-    if not root.is_dir():
-        return None
-    cfg = root / "mcp.json"
+def _connect_json_mcp(cfg: Path, dry_run: bool) -> bool:
+    """Merge ``mcpServers.mnemify`` into a JSON MCP config file, backing up first."""
     cmd, env = server_command(), server_env()
     entry: dict = {"command": cmd[0], "args": cmd[1:]}
     if env:
@@ -151,16 +149,33 @@ def connect_cursor(dry_run: bool) -> bool | None:
     if dry_run:
         _say(f"  would set mcpServers.{SERVER_NAME} in {cfg}")
         return True
+    cfg.parent.mkdir(parents=True, exist_ok=True)
     _backup(cfg)
     servers[SERVER_NAME] = entry
     cfg.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     return True
 
 
+def connect_cursor(dry_run: bool) -> bool | None:
+    root = Path.home() / ".cursor"
+    if not root.is_dir():
+        return None
+    return _connect_json_mcp(root / "mcp.json", dry_run)
+
+
+def connect_antigravity(dry_run: bool) -> bool | None:
+    gemini = Path.home() / ".gemini"
+    cfg = gemini / "config" / "mcp_config.json"
+    if not (gemini / "antigravity").is_dir() and not cfg.is_file():
+        return None
+    return _connect_json_mcp(cfg, dry_run)
+
+
 AGENTS = {
     "claude": ("Claude Code", connect_claude),
     "codex": ("Codex", connect_codex),
     "cursor": ("Cursor", connect_cursor),
+    "antigravity": ("Antigravity", connect_antigravity),
 }
 
 

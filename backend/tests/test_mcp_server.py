@@ -71,10 +71,22 @@ def test_inbox_origin_handles_percent_encoded_and_platform_file_uris(tmp_path, m
 def test_inbox_same_url_overwrites_instead_of_duplicating(home):
     base = {"title": "Runbook", "source": "confluence", "url": "https://x.atlassian.net/wiki/1"}
     first = mcp_server.write_inbox_document({**base, "content": "v1"})
-    second = mcp_server.write_inbox_document({**base, "content": "v2"})
+    second = mcp_server.write_inbox_document({**base, "title": "New runbook", "content": "v2"})
+    assert 'title: "New runbook"' in second.read_text(encoding="utf-8")
     assert first == second
     assert "v2" in second.read_text(encoding="utf-8")
     assert len(list((paths.inbox_dir() / "confluence").iterdir())) == 1
+
+
+def test_inbox_rename_preserves_legacy_document_id(home):
+    from src.utils.hashing import short_hash
+
+    url = "https://example.com/notes/12"
+    doc = {"title": "Original", "url": url, "content": "old"}
+    path = mcp_server.write_inbox_document(doc)
+    legacy = path.rename(path.with_name(f"original-{short_hash(url, 8)}.md"))
+    assert mcp_server.write_inbox_document({**doc, "title": "Renamed"}) == legacy
+    assert list(legacy.parent.glob("*.md")) == [legacy]
 
 
 def test_inbox_rejects_empty_and_untitled(home):
@@ -162,6 +174,24 @@ def test_cursor_invalid_json_is_left_alone(home, fake_cmd):
     cfg.write_text("{not json")
     assert agent_setup.connect_cursor(dry_run=False) is False
     assert cfg.read_text() == "{not json"
+
+
+def test_antigravity_entry_is_created_and_merged(home, fake_cmd, monkeypatch):
+    monkeypatch.delenv(paths.HOME_ENV)
+    (Path.home() / ".gemini" / "antigravity").mkdir(parents=True)
+    cfg = Path.home() / ".gemini" / "config" / "mcp_config.json"
+
+    assert agent_setup.connect_antigravity(dry_run=False) is True
+    data = json.loads(cfg.read_text())
+    assert data["mcpServers"]["mnemify"] == {"command": "/opt/m/bin/mnemify", "args": ["mcp"]}
+
+    # Preserves other servers and writes a backup on update
+    cfg.write_text(json.dumps({"mcpServers": {"other": {"command": "y"}}}))
+    assert agent_setup.connect_antigravity(dry_run=False) is True
+    data = json.loads(cfg.read_text())
+    assert data["mcpServers"]["other"] == {"command": "y"}
+    assert data["mcpServers"]["mnemify"] == {"command": "/opt/m/bin/mnemify", "args": ["mcp"]}
+    assert cfg.with_name("mcp_config.json.mnemify-bak").is_file()
 
 
 def test_codex_block_is_appended_once_and_parses(home, fake_cmd):

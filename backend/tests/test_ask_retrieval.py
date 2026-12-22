@@ -123,6 +123,22 @@ def test_retrieve_surfaces_citable_note():
     assert note_items[0].citation_id.startswith("c")
 
 
+def test_walk_records_only_traversed_edges():
+    graph = _tiny_graph()
+    graph.edges[0].confidence = 0.9
+    # A higher-confidence edge fails the weight filter.
+    graph.edges.insert(0, graph.edges[0].model_copy(update={
+        "weight": 0.0, "confidence": 1.0, "provenance": "inferred",
+    }))
+    items = {it.node_id: it for it in retrieve("ocr", [1.0, 0.0], graph).items}
+    assert items["tag.ocr"].retrieved_from is None
+    assert items["n-1"].edge_provenance == "extracted"
+    assert items["n-1"].retrieved_from == {
+        "node_id": "tag.ocr", "node_type": "tag", "label": "OCR",
+        "home_region_id": None, "relationship": "belongs-to",
+    }
+
+
 def test_retrieve_seeds_entity_from_understanding_mention():
     understanding = {"mentions": ["Phoenix"], "nodeTypes": ["entity"], "topicIntent": "phoenix"}
     result = retrieve("tell me about it", [0.0, 1.0], _tiny_graph(),
