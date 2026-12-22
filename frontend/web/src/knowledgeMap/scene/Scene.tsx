@@ -12,6 +12,7 @@ import type { RenderData } from '../types';
 import { CameraAnimator } from './CameraAnimator';
 import { CartographerPaper } from './CartographerPaper';
 import { HexField } from './HexField';
+import { SourcePath } from './SourcePath';
 import { HighlightBeacons } from './HighlightBeacons';
 import { RegionLabels } from './RegionLabels';
 import { useTheme } from '../util/useTheme';
@@ -208,6 +209,7 @@ export function Scene({ data }: { data: RenderData }) {
       {/* Orbs + light columns over the spires the last Ask answer cited.
           Outside the y-scale group like the labels — see the component. */}
       <HighlightBeacons yScale={Y_SCALE} />
+      <SourcePath data={data} yScale={Y_SCALE} />
 
       {/* "Also resembles" now lives in the right panel's Tag → Related tab, so
           no floating card obstructs the map (was <TagRelationPopover />). */}

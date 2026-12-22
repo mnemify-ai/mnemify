@@ -2,11 +2,9 @@
   <img src="assets/logo.png" alt="Mnemify — Your knowledge. A world you can explore." width="100%">
 </p>
 
-<h3 align="center">Built for us. Shared with everyone who works like us.</h3>
-
 <p align="center">
   <a href="https://mnemify.ai"><img alt="Website" src="https://img.shields.io/badge/website-mnemify.ai-8b2e4a?style=flat-square"></a>
-  <a href="backend/pyproject.toml"><img alt="Version" src="https://img.shields.io/badge/version-v1.3.0-1f6feb?style=flat-square"></a>
+  <a href="backend/pyproject.toml"><img alt="Version" src="https://img.shields.io/badge/version-v1.4.0-1f6feb?style=flat-square"></a>
   <a href="https://github.com/mnemify-ai/mnemify/releases/latest"><img alt="Download" src="https://img.shields.io/badge/download-latest%20release-2ea043?style=flat-square&logo=github&logoColor=white"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-MIT-6a994e?style=flat-square"></a>
   <a href="backend/pyproject.toml"><img alt="Python" src="https://img.shields.io/badge/python-%3E%3D3.11-3776ab?style=flat-square&logo=python&logoColor=white"></a>
@@ -14,7 +12,11 @@
   <a href="https://github.com/mnemify-ai/mnemify/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/mnemify-ai/mnemify?style=flat-square&color=e0a03a"></a>
 </p>
 
-<br>
+## See what your AI remembers.
+
+Turn your notes, wikis, and conversations into a 3D knowledge map. Explore it yourself, ask questions with citations, or give your AI agents persistent memory through MCP.
+
+**Open source. Local-first. Yours.**
 
 <p align="center">
   <a href="https://github.com/user-attachments/assets/2bf6614e-cd72-4a0c-9ea2-017d22d91155">
@@ -24,31 +26,35 @@
 
 <p align="center"><sub>Click the preview to watch the full-resolution demo.</sub></p>
 
-**Mnemify is open-source AI context infrastructure.** It turns everything you've worked on — notes, wikis, tickets, meeting transcripts — into one local, persistent knowledge map that you and your AI tools can explore, query and cite. Notion, Confluence and Obsidian ship today; Jira, Slack, Gmail and Google Meet notes are already built and landing next.
+**Try the interactive demo.** After launching Mnemify, choose **Explore a sample map** or open the [sample workspace](http://127.0.0.1:8783/sample) on the default port. Select **Ask the sample map**, pick a recorded question, then use **Follow sources** to step through the answer on the terrain. No account, API key, or personal documents required.
+
+## Quick install
 
 ```sh
-git clone https://github.com/mnemify-ai/mnemify && cd mnemify && sh setup.sh
+# macOS / Linux — installs Mnemify (no git or Node needed), connects MCP to Claude Code / Codex / Cursor / Antigravity, and opens the app
+curl -fsSL https://raw.githubusercontent.com/mnemify-ai/mnemify/main/install.sh | sh
 ```
 
-**Or give it to your AI agent.** Mnemify ships an MCP server, so Claude Code, Codex or Cursor can build the map for you and then answer from it:
-
-```sh
-cd backend && uv run mnemify connect-agent     # after setup; registers the MCP server
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/mnemify-ai/mnemify/main/install.ps1 | iex
 ```
 
-Restart the agent and ask:
+In Claude Code you can also install the plugin directly (handles setup + MCP): `/plugin install mnemify --marketplace mnemify-ai/mnemify`.
+
+**Let your AI agent build and query the map.** After installing, restart Claude Code, Codex, Cursor, or Antigravity and ask:
 
 ```
 > map my Obsidian vault, what you remember about me, and the Confluence pages I edited this month
 ```
 
-The agent links your vault and folders directly, hands over the pages it can read through the connectors it already has (Notion, Confluence, Drive — no extra tokens), builds the map and opens it. Afterwards it can search the map and cite your notes. With no API key it compiles on your Claude subscription. In Claude Code you can install the skill that does all of this, setup included: `/plugin install mnemify --marketplace mnemify-ai/mnemify`.
+The agent links your vault and local folders directly, hands over pages it can read through its own connectors (Notion, Confluence, Drive — no extra tokens), builds the map, and opens it. Afterwards it searches the map and cites your notes. Notion, Confluence, Obsidian, and local folders ship today; Jira, Slack, Gmail, and Google Meet notes are already built and landing next. With no API key it compiles on your Claude subscription.
 
 ## Why we built it
 
-Most of the people are using multiple notetaking apps, we have been using Obisidan, Notion, Google notetaking app, notepad, Confluence and so on all for different reasons. We decided to create a platform for us to put all the notes together in one space. 
+Our meeting notes, project decisions, and personal ideas were scattered across apps. We wanted to see how they fit together and give our AI tools the same context.
 
-Mnemify brings everything meetings, personal notes, work notes, tickets into one space that runs locally on our own machines, with your personal AI support on top: a 3D map to explore it, a chat that answers from it and cites its sources, and compact context we can hand to any other AI tool. Nothing leaves the machine, and nothing is written back to the sources.
+**We don’t collect your notes, prompts, or API keys.** Mnemify stores your map on your computer and never writes back to your sources. If you connect an AI agent or use a cloud model, that agent or provider can receive the content it needs for the task.
 
 We have been using it ourselves every day for several months, found it genuinely useful, and decided to share it.
 
@@ -56,7 +62,7 @@ We have been using it ourselves every day for several months, found it genuinely
 
 Mnemify is **AI context infrastructure**: a portable, persistent knowledge graph built from the tools you already work in. It runs in three tiers:
 
-1. **Harvest** — pull your notes and wikis from Notion, Confluence, and Obsidian into native formats, deduplicated by content hash. Deterministic; no LLM.
+1. **Harvest** — pull your notes and wikis from Notion, Confluence, Obsidian, and local folders into native formats, deduplicated by content hash. Deterministic; no LLM.
 2. **Compile** — chunk, tag, semantically cluster, and lay out the harvested content into an emergent terrain: regions and peaks are based on embedding proximity, not a fixed folder taxonomy.
 3. **Surface** — a FastAPI server + a React app: a 3D hex map of everything you've worked on, source-grounded attention signals, chat over the compiled terrain graph, and JSON artifacts downstream AI clients can use as compact context.
 
@@ -64,7 +70,10 @@ Everything Mnemify generates lives in one folder on your machine, outside this r
 
 ## Features
 
-- **Three connectors** — Notion, Confluence, and Obsidian.
+- **Four connectors** — Notion, Confluence, Obsidian, and local folders.
+- **Follow the evidence** — watch sources light up as you ask a question, then step through them on the terrain.
+- **Timeline** — rewind the map to see when topics appeared and what changed.
+- **Region workspaces** — open a region to explore its notes, activity, and saved memory.
 - **3D knowledge map** — an emergent hex terrain where regions and peaks come from embedding similarity.
 - **Chat over your map** — grounded answers that start from regions, topics, and entities, and cite the exact source passages they used.
 - **Attention signals** — **todos**, **risks**, **decisions**, **open questions,** and **owners** pulled from your content, rolled into an urgency score per region and shown in the **Burning** overlay.
@@ -86,7 +95,8 @@ Setup installs **[uv](https://docs.astral.sh/uv/)** for you if it's missing, and
 
 | | |
 |---|---|
-| **Download a release** (recommended) | Grab `mnemify-vX.Y.Z.zip` from the [latest release](https://github.com/mnemify-ai/mnemify/releases/latest), unzip it somewhere permanent, then `sh setup.sh` in that folder (Windows: double-click `setup.bat`). No Node.js needed. |
+| **One-line install** (recommended) | macOS / Linux: `curl -fsSL https://raw.githubusercontent.com/mnemify-ai/mnemify/main/install.sh \| sh`<br>Windows (PowerShell): `irm https://raw.githubusercontent.com/mnemify-ai/mnemify/main/install.ps1 \| iex`<br>Installs the prebuilt release into `~/.mnemify/app`, adds `mnemify` to `~/.local/bin`, registers MCP with detected agents, and starts the app. No git or Node.js needed. |
+| **Download a release** | Grab `mnemify-vX.Y.Z.zip` from the [latest release](https://github.com/mnemify-ai/mnemify/releases/latest), unzip it somewhere permanent, then `sh setup.sh` in that folder (Windows: double-click `setup.bat`). No Node.js needed. |
 | **Clone** | `git clone https://github.com/mnemify-ai/mnemify && cd mnemify && sh setup.sh`<br>Windows: clone it, then double-click `setup.bat`. Needs Node.js 18+. |
 | **Download `main.zip`** | [`main.zip`](https://github.com/mnemify-ai/mnemify/archive/refs/heads/main.zip) → unzip → `sh setup.sh` in the unzipped folder (Windows: double-click `setup.bat`). Needs Node.js 18+. |
 | **Developers** | Two terminals, hot reload: `cd backend && uv sync && uv run mnemify up --reload --no-browser` and `cd frontend/web && npm install && npm run dev` → <http://localhost:5173>. |
@@ -128,6 +138,20 @@ export MNEMIFY_HOME="$HOME/mnemify-data"
 The folder is created on first launch. The repo folder holds nothing but code: deleting it, replacing it with a fresh download, or moving it never touches your data.
 
 ## Updating
+
+With the one-line installer:
+
+```sh
+# macOS / Linux
+curl -fsSL https://raw.githubusercontent.com/mnemify-ai/mnemify/main/install.sh | sh -s -- --update
+```
+
+```powershell
+# Windows (PowerShell)
+$env:MNEMIFY_UPDATE='1'; irm https://raw.githubusercontent.com/mnemify-ai/mnemify/main/install.ps1 | iex
+```
+
+From a manual download or git clone:
 
 1. Get the new code — unzip a newer [release](https://github.com/mnemify-ai/mnemify/releases/latest) over the folder, `git pull`, or unzip a fresh [`main.zip`](https://github.com/mnemify-ai/mnemify/archive/refs/heads/main.zip).
 2. Run `sh setup.sh` again (Windows: `setup.bat`).

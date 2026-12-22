@@ -1,3 +1,6 @@
+import { applyAskEventToMap } from '../../ask/askEvents';
+import { useMapHighlightStore } from '../../app/lib/mapHighlightStore';
+import type { Citation } from '../../ask/types';
 import { describe, expect, it } from 'vitest';
 import { highlightTopLevelIdx, resolveAskHighlight } from './askHighlight';
 import type { Note, RenderData } from '../types';
@@ -87,4 +90,28 @@ describe('highlightTopLevelIdx', () => {
       highlightTopLevelIdx(data, { ...base, tagIds: new Set(), regionIdxs: new Set() }),
     ).toBeUndefined();
   });
+});
+
+it('steps through real evidence in answer order and restores all sources', () => {
+  const sources: Citation[] = [
+    { citation_id: 'c1', node_id: 't0', node_type: 'tag', label: 'Topic', layer: 2, edge_provenance: null },
+    { citation_id: 'c2', node_id: 'n-1', node_type: 'note', label: 'Note', layer: 0,
+      edge_provenance: 'extracted',
+      retrieved_from: { node_id: 't0', node_type: 'tag', label: 'Topic', relationship: 'belongs-to' } },
+  ];
+  const store = useMapHighlightStore.getState;
+  store().clear();
+  applyAskEventToMap({ kind: 'citations', citations: sources }, 'question', sources);
+  applyAskEventToMap({ kind: 'citations_used', used: ['c2', 'c1'], fallback: false }, 'question', sources);
+  const resolve = () => resolveAskHighlight(data, new Map([['n-1', note({})]]), store().highlight!);
+  store().follow(0);
+  expect(resolve().path?.from?.tagIds).toEqual(new Set(['t0']));
+  expect(resolve().path?.to.tagIds).toEqual(new Set(['t1']));
+  store().follow(1);
+  expect(resolve().path?.from).toBeUndefined();
+  expect(resolve().tagIds).toEqual(new Set(['t0']));
+  store().follow();
+  expect(resolve().path).toBeUndefined();
+  expect(resolve().tagIds).toEqual(new Set(['t0', 't1']));
+  store().clear();
 });

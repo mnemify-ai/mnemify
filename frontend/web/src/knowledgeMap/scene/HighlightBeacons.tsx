@@ -16,7 +16,7 @@ import { useKnowledgeMapStore } from '../store';
 export const HIGHLIGHT_ACCENT = '#FF2E88';
 
 const ORB_RADIUS = 0.55;
-const ORB_LIFT = 2.6;      // apparent-space units above the summit
+export const ORB_LIFT = 2.6;      // apparent-space units above the summit
 const BEAM_RADIUS = 0.09;
 
 export function HighlightBeacons({ yScale }: { yScale: number }) {

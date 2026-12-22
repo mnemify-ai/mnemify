@@ -6,6 +6,7 @@
 // The hook keeps the per-mount map store in step with the app-level
 // mapHighlightStore and frames the camera once per highlight token.
 
+import { highlightFromCitations } from '../../ask/askHighlight';
 import { useEffect, useMemo, useRef } from 'react';
 import { useMapHighlightStore, type MapHighlight } from '../../app/lib/mapHighlightStore';
 import { useNotes } from '../data/useNotes';
@@ -20,6 +21,21 @@ export function resolveAskHighlight(
   notesById: Map<string, Note> | null,
   h: MapHighlight,
 ): ResolvedHighlight {
+  const source = h.step === undefined ? undefined : h.sources?.[h.step];
+  if (source) {
+    const resolve = (node: typeof source | NonNullable<typeof source.retrieved_from>) =>
+      resolveAskHighlight(data, notesById, {
+        ...highlightFromCitations([node]), label: h.label, token: h.token,
+      });
+    const to = resolve(source);
+    const from = source.retrieved_from ? resolve(source.retrieved_from) : undefined;
+    return {
+      ...to,
+      tagIds: new Set([...to.tagIds, ...(from?.tagIds ?? [])]),
+      regionIdxs: new Set([...to.regionIdxs, ...(from?.regionIdxs ?? [])]),
+      path: { from, to },
+    };
+  }
   const tagOnMap = new Set(data.tagIndex);
   const tagIds = new Set<string>();
   for (const t of h.tagIds) if (tagOnMap.has(t)) tagIds.add(t);
@@ -96,7 +112,8 @@ export function useAskHighlightSync(data: RenderData, notesUrl: string) {
 
   // Notes are only needed when a highlight names notes — and then the same
   // module-level cache the tooltip uses serves them.
-  const needNotes = highlight !== null && highlight.noteIds.length > 0;
+  const origin = highlight?.step === undefined ? null : highlight.sources?.[highlight.step]?.retrieved_from;
+  const needNotes = origin?.node_type === 'note' || !!highlight?.noteIds.length;
   const notes = useNotes(notesUrl, needNotes);
   const notesById = useMemo(() => {
     if (notes.status !== 'ready') return null;
@@ -127,12 +144,12 @@ export function useAskHighlightSync(data: RenderData, notesUrl: string) {
       framedTokenRef.current = resolved.token;
       return;
     }
-    if (needNotes && notesById === null && resolved.tagIds.size === 0 && resolved.regionIdxs.size === 0) {
+    if (needNotes && (notes.status === 'idle' || notes.status === 'loading') && (resolved.path || (!resolved.tagIds.size && !resolved.regionIdxs.size))) {
       return; // notes still loading — nothing to frame yet
     }
     const top = highlightTopLevelIdx(data, resolved);
     if (top === undefined) return;
     framedTokenRef.current = resolved.token;
     requestZoomToRegion(top);
-  }, [resolved, data, needNotes, notesById, requestZoomToRegion]);
+  }, [resolved, data, needNotes, notes.status, requestZoomToRegion]);
 }

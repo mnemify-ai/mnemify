@@ -1,3 +1,4 @@
+import type { Citation } from "../../ask/types";
 import { create } from "zustand";
 
 /**
@@ -26,6 +27,9 @@ export type MapHighlight = {
    *  camera once per token so the reconcile at the end of an answer never
    *  yanks the view a second time. */
   token: number;
+  sources?: Citation[];
+  step?: number;
+  fallback?: boolean;
 };
 
 type MapHighlightState = {
@@ -34,7 +38,8 @@ type MapHighlightState = {
   setHighlight: (h: Omit<MapHighlight, "token">) => void;
   /** Replace the id sets, keeping the token (no camera move). No-op when
    *  nothing is highlighted. */
-  narrow: (h: Pick<MapHighlight, "tagIds" | "regionIds" | "noteIds">) => void;
+  narrow: (h: Pick<MapHighlight, "tagIds" | "regionIds" | "noteIds" | "sources" | "fallback">) => void;
+  follow: (step?: number) => void;
   clear: () => void;
   /** Token whose one-time framing an explicit "Show on map" has overridden.
    *  Module-level (not the map's per-mount ref) because that request usually
@@ -54,7 +59,12 @@ export const useMapHighlightStore = create<MapHighlightState>((set, get) => ({
   narrow: (h) => {
     const cur = get().highlight;
     if (!cur) return;
-    set({ highlight: { ...cur, ...h } });
+    set({ highlight: { ...cur, ...h, step: undefined } });
+  },
+  follow: (step) => {
+    const cur = get().highlight;
+    if (!cur || (step !== undefined && !cur.sources?.[step])) return;
+    set({ highlight: { ...cur, step, token: nextToken++ } });
   },
   clear: () => {
     if (get().highlight !== null) set({ highlight: null });

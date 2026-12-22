@@ -122,6 +122,7 @@ class ContextItem:
     # the frontend "Show on terrain" action focus a region for citations that
     # aren't themselves a region or tag (notes, entities, signals).
     home_region_id: str | None = None
+    retrieved_from: dict[str, str | None] | None = None
 
 
 @dataclass
@@ -239,22 +240,33 @@ def retrieve(
             candidate_ids.add(cid)
             candidate_order.append(cid)
 
+    seed_id_set = {s.id for s in seeds}
+    walked: dict[str, tuple[GraphNode, GraphEdge]] = {}
+
+    def _record(seed: GraphNode, neighbor: GraphNode, edge: GraphEdge) -> None:
+        _add_candidate(neighbor.id)
+        # Multiple seeds can reach the same result. Only compare edges
+        # actually walked, after filtering and per-layer limits.
+        if neighbor.id not in seed_id_set:
+            prev = walked.get(neighbor.id)
+            if prev is None or edge.confidence > prev[1].confidence:
+                walked[neighbor.id] = (seed, edge)
+
     for seed in seeds:
         _add_candidate(seed.id)
     for seed in seeds:
-        for neighbor in _within_layer_hop(
+        for neighbor, edge in _within_layer_hop(
             seed, nodes_by_id, edges_by_node, k=WITHIN_LAYER_K
         ):
-            _add_candidate(neighbor.id)
+            _record(seed, neighbor, edge)
     for seed in seeds[: 2 * CROSS_LAYER_K]:
-        for cross in _cross_layer_hop(seed, nodes_by_id, edges_by_node):
-            _add_candidate(cross.id)
+        for cross, edge in _cross_layer_hop(seed, nodes_by_id, edges_by_node):
+            _record(seed, cross, edge)
 
     # 5. Four-signal rerank. When the candidate pool overflows the cap, keep
     # every seed and fill the remaining slots by semantic score (id tiebreak)
     # rather than insertion order, so a strong late-walked candidate isn't
     # silently crowded out by an early seed's weak neighbors.
-    seed_id_set = {s.id for s in seeds}
     candidate_nodes = [
         nodes_by_id[cid] for cid in candidate_order if cid in nodes_by_id
     ]
@@ -319,7 +331,7 @@ def retrieve(
         floored = top[:MIN_BUNDLE_ITEMS]
 
     # 6. Bundle.
-    items = _build_bundle(floored, edges_by_node, seeds)
+    items = _build_bundle(floored, walked)
     return Retrieval(items=items, seed_node_ids=[s.id for s in seeds])
 
 
@@ -483,8 +495,8 @@ def _within_layer_hop(
     edges_by_node: dict[str, list[GraphEdge]],
     *,
     k: int,
-) -> list[GraphNode]:
-    out: list[GraphNode] = []
+) -> list[tuple[GraphNode, GraphEdge]]:
+    out: list[tuple[GraphNode, GraphEdge]] = []
     seen: set[str] = {seed.id}
     for edge in edges_by_node.get(seed.id, []):
         if not _edge_passes(edge):
@@ -494,7 +506,7 @@ def _within_layer_hop(
         if other is None or other.id in seen or other.layer != seed.layer:
             continue
         seen.add(other.id)
-        out.append(other)
+        out.append((other, edge))
         if len(out) >= k:
             break
     return out
@@ -504,8 +516,8 @@ def _cross_layer_hop(
     seed: GraphNode,
     nodes_by_id: dict[str, GraphNode],
     edges_by_node: dict[str, list[GraphEdge]],
-) -> list[GraphNode]:
-    out: list[GraphNode] = []
+) -> list[tuple[GraphNode, GraphEdge]]:
+    out: list[tuple[GraphNode, GraphEdge]] = []
     seen: set[str] = {seed.id}
     for edge in edges_by_node.get(seed.id, []):
         if not _edge_passes(edge):
@@ -520,7 +532,7 @@ def _cross_layer_hop(
         if other is None or other.id in seen:
             continue
         seen.add(other.id)
-        out.append(other)
+        out.append((other, edge))
     return out
 
 
@@ -578,23 +590,22 @@ def _cosine(a: list[float], b: list[float]) -> float:
 
 def _build_bundle(
     scored_nodes: list[tuple[GraphNode, float]],
-    edges_by_node: dict[str, list[GraphEdge]],
-    seeds: list[GraphNode],
+    walked: dict[str, tuple[GraphNode, GraphEdge]],
 ) -> list[ContextItem]:
-    seed_ids = {s.id for s in seeds}
     items: list[ContextItem] = []
     for i, (node, score) in enumerate(scored_nodes, 1):
-        provenance: str | None = None
-        if node.id not in seed_ids:
-            # Find the strongest seed-to-node edge for provenance display.
-            best: GraphEdge | None = None
-            for edge in edges_by_node.get(node.id, []):
-                other = edge.to if edge.from_ == node.id else edge.from_
-                if other in seed_ids:
-                    if best is None or edge.confidence > best.confidence:
-                        best = edge
-            if best is not None:
-                provenance = best.provenance
+        provenance = None
+        origin = None
+        if node.id in walked:
+            seed, edge = walked[node.id]
+            provenance = edge.provenance
+            origin = {
+                "node_id": seed.id,
+                "node_type": seed.type,
+                "label": seed.label,
+                "home_region_id": seed.homeRegionId,
+                "relationship": edge.type,
+            }
         items.append(
             ContextItem(
                 citation_id=f"c{i}",
@@ -604,6 +615,7 @@ def _build_bundle(
                 label=node.label,
                 summary=(node.summary or "")[:1200],
                 edge_provenance=provenance,
+                retrieved_from=origin,
                 source_note_ids=list(getattr(node, "sourceNoteIds", []) or []),
                 source_chunk_ids=list(getattr(node, "sourceChunkIds", []) or []),
                 score=round(float(score), 4),

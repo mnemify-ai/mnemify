@@ -131,11 +131,8 @@ export function MapEmptyState({
     );
   };
 
-  // Cold start = nothing connected yet (and nothing to repair). One job on
-  // screen: connect a source. The step path and the sample map are held back
-  // (steps would show three chores before the user has begun; the sample
-  // becomes a quiet secondary link). Once anything is connected the
-  // step-progress view takes over.
+  // Offer the sample alongside the first connection. Once a source is
+  // connected, show progress through the build instead.
   const coldStart = !connected && !harvested && !compiled && !renderFailed;
 
   const steps: StepConfig[] = [
@@ -258,10 +255,17 @@ export function MapEmptyState({
               </Button>
             ) : coldStart ? (
               <>
-                <Button type="button" variant="primary" onClick={() => setPickerOpen(true)}>
-                  Connect a source
-                  <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
-                </Button>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button type="button" variant="primary" onClick={() => setPickerOpen(true)}>
+                    Connect a source
+                    <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
+                  </Button>
+                  {onTryDemo && (
+                    <Button type="button" variant="secondary" onClick={onTryDemo}>
+                      Explore a sample map
+                    </Button>
+                  )}
+                </div>
                 {/* Supported sources — each chip jumps straight into its wizard. */}
                 <ul className="mt-4 flex flex-wrap items-center gap-2" aria-label="Supported sources">
                   {(["notion", "obsidian", "confluence", "localfiles"] as const).map((src) => (
@@ -276,17 +280,6 @@ export function MapEmptyState({
                     </li>
                   ))}
                 </ul>
-                {onTryDemo && (
-                  <p className="mt-6 font-sans text-xs text-muted">
-                    <button
-                      type="button"
-                      onClick={onTryDemo}
-                      className="text-magenta hover:underline underline-offset-2"
-                    >
-                      Explore a sample map →
-                    </button>
-                  </p>
-                )}
               </>
             ) : (
               <>

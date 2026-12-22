@@ -18,7 +18,8 @@ export type HighlightIds = {
  *    source notes and, failing that, its home region.
  *  Every citation's home region is also collected, so the medallion pulse and
  *  the camera framing see the full spread even when only notes were cited. */
-export function highlightFromCitations(citations: readonly Citation[]): HighlightIds {
+type Source = Pick<Citation, "node_type" | "node_id" | "home_region_id" | "source_note_ids">;
+export function highlightFromCitations(citations: readonly Source[]): HighlightIds {
   const tags = new Set<string>();
   const regions = new Set<string>();
   const notes = new Set<string>();
@@ -46,6 +47,6 @@ export function usedCitations(
   used: readonly string[],
 ): Citation[] {
   if (used.length === 0) return [...citations];
-  const keep = new Set(used);
-  return citations.filter((c) => keep.has(c.citation_id));
+  const byId = new Map(citations.map((c) => [c.citation_id, c]));
+  return [...new Set(used)].flatMap((id) => byId.get(id) ?? []);
 }

@@ -41,6 +41,13 @@ export type Citation = {
   node_type: "region" | "tag" | "note" | "entity" | "signal";
   layer: number;
   label: string;
+  retrieved_from?: {
+    node_id: string;
+    node_type: Citation["node_type"];
+    label: string;
+    home_region_id?: string | null;
+    relationship: string;
+  } | null;
   edge_provenance: "extracted" | "inferred" | "ambiguous" | null;
   score?: number;
   source_note_ids?: string[];

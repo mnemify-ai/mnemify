@@ -171,7 +171,16 @@ def write_inbox_document(doc: dict[str, Any]) -> Path:
     identity = url or title
     folder = paths.inbox_dir() / source
     folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"{_slug(title)}-{short_hash(identity, 8)}.md"
+    if url:
+        # Keep legacy paths (and hence localfiles document IDs) on re-import.
+        path = folder / f"page-{short_hash(url, 32)}.md"
+        if not path.exists():
+            for old in folder.glob(f"*-{short_hash(url, 8)}.md"):
+                if inbox_origin(old.resolve().as_uri()).get("source_url") == url:
+                    path = old
+                    break
+    else:
+        path = folder / f"{_slug(title)}-{short_hash(identity, 8)}.md"
 
     lines = ["---", f"title: {_yaml_scalar(title)}", f"source: {_yaml_scalar(source)}"]
     if url:
